@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Security;
 
+use Curio\SdClient\SdClientController;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -16,8 +17,13 @@ class LoginErrorPageTest extends TestCase
     public function test_oauth_error_parameters_are_escaped(): void
     {
         $payload = '<script>alert(document.cookie)</script>';
+        $state = 'test-state';
 
-        $response = $this->followingRedirects()->get('/sdclient/callback?'.http_build_query([
+        // The callback only forwards the error parameters for a known state, so register one as pending
+        $response = $this->withSession([
+            SdClientController::PENDING_SESSION_KEY => [$state => 'test-code-verifier'],
+        ])->followingRedirects()->get('/sdclient/callback?'.http_build_query([
+            'state' => $state,
             'error' => $payload,
             'error_description' => $payload,
         ]));
